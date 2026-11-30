@@ -1,6 +1,6 @@
 {
   "name": "backdrop-studio",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Virtual meeting backdrop overlay and configurator.",
   "type": "module",
   "scripts": {

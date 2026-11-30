@@ -3,12 +3,22 @@
      Description : Dashboard to configure, preview and export custom backdrop overlays.
      Author      : Éole <hi@eole.me>
      Created     : 2026-07-09
-     Version     : 1.1.0
+     Version     : 1.1.1
      License     : MIT
      ============================================================================== -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    <script>
+        // Links generated before v1.1.1 pointed at the configurator ("/?name=...").
+        // They were meant to show the render (OBS, QR code): forward them to the renderer.
+        (function () {
+            var p = new URLSearchParams(window.location.search);
+            if (['name', 'title', 'mode', 'accent', 'glow', 'format'].some(function (k) { return p.has(k); })) {
+                window.location.replace('renderer.html' + window.location.search + window.location.hash);
+            }
+        })();
+    </script>
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],

@@ -121,7 +121,10 @@ const outputUrl = document.getElementById('output-url');
         syncLogoPreview();
 
         // Dynamic base URL resolver
-        const baseBackdropUrl = window.location.origin + window.location.pathname.replace('config.html', '');
+        // Shared / OBS URL: the renderer page, next to this configurator (not the configurator itself)
+        const baseBackdropUrl = window.location.origin
+            + window.location.pathname.replace(/(index|config)\.html$/, '').replace(/\/?$/, '/')
+            + 'renderer.html';
 
         // Apply defaults when mode or theme changes
         function applyBrandDefaults() {
