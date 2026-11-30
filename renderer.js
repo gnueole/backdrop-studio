@@ -24,6 +24,22 @@
             const formatParam = params.get('format') || '169';
             document.body.classList.add('format-' + formatParam);
 
+            // 3a. WYSIWYG scaling: 1rem = 25px at the export reference width of the current format.
+            // The preview, the full-screen tab, OBS and both exporters then share the same proportions.
+            const REF_WIDTHS = { '169': 1920, '11': 1080, 'banner': 1584, '916': 1080 };
+            const REM_AT_REF = 25;
+            function currentFormat() {
+                const cls = Array.from(document.body.classList).find(c => c.startsWith('format-'));
+                return cls ? cls.slice(7) : formatParam;
+            }
+            window.applyRootScale = function(fixedPx) {
+                const refWidth = REF_WIDTHS[currentFormat()] || 1920;
+                const px = fixedPx || (REM_AT_REF * window.innerWidth / refWidth);
+                document.documentElement.style.fontSize = px + 'px';
+            };
+            window.applyRootScale();
+            window.addEventListener('resize', () => window.applyRootScale());
+
             // 3b. Transparent Background Mode
             const bgParam = params.get('bg');
             if (bgParam === 'transparent') {
@@ -174,12 +190,12 @@
             }
 
             const glow = params.get('glow');
-            const finalGlow = glow ? decodeURIComponent(glow) : defaults.glow;
+            let finalGlow = glow ? decodeURIComponent(glow) : defaults.glow;
             document.body.style.setProperty('--glow-color', finalGlow);
             document.body.style.setProperty('--glow-color-30', hexToRgba(finalGlow, 0.3));
 
             const accent = params.get('accent');
-            const finalAccent = accent ? decodeURIComponent(accent) : defaults.accent;
+            let finalAccent = accent ? decodeURIComponent(accent) : defaults.accent;
             document.body.style.setProperty('--accent-color', finalAccent);
             document.body.style.setProperty('--accent-color-15', hexToRgba(finalAccent, 0.15));
 
@@ -206,7 +222,20 @@
             // Animation variables
             const animation = params.get('animation') || 'none';
             const speed = params.get('speed') || 'medium';
-            const bgColor = defaults.bg;
+            // Base background color: theme default, or a custom one (e.g. mid-tone for virtual backgrounds)
+            const bgColorParam = params.get('bgcolor');
+            let bgColor = (bgColorParam && /^#[0-9a-fA-F]{6}$/.test(bgColorParam)) ? bgColorParam : defaults.bg;
+            if (bgParam !== 'transparent') document.body.style.backgroundColor = bgColor;
+
+            // Live color updates from the configurator (no iframe reload needed)
+            window.setBackdropColors = function({ bg, glow: newGlow, accent: newAccent } = {}) {
+                if (bg) {
+                    bgColor = bg;
+                    if (bgParam !== 'transparent') document.body.style.backgroundColor = bg;
+                }
+                if (newGlow) finalGlow = newGlow;
+                if (newAccent) finalAccent = newAccent;
+            };
             
             // 5. Title Display Logic
             // 5. Title Display Logic
@@ -252,7 +281,7 @@
                     const localLogo = localStorage.getItem('backdrop-studio-local-logo');
                     if (localLogo) {
                         logoEl.src = localLogo;
-                        logoEl.style.height = logoSize + 'rem';
+                        logoEl.style.height = (parseFloat(logoSize) * 0.8) + 'rem';
                         logoEl.style.opacity = logoOpacity;
                         logoContainer.style.display = 'block';
                     } else {
@@ -260,7 +289,7 @@
                     }
                 } else {
                     logoEl.src = decodeURIComponent(logoParam);
-                    logoEl.style.height = logoSize + 'rem';
+                    logoEl.style.height = (parseFloat(logoSize) * 0.8) + 'rem';
                     logoEl.style.opacity = logoOpacity;
                     logoContainer.style.display = 'block';
                 }
@@ -595,6 +624,9 @@
                     activeCompany = window.companies[0] || '';
                 }
 
+                // Match the DOM render: uppercase, letter-spaced title
+                activeTitle = (activeTitle || '').toUpperCase();
+
                 const lineSpacing = 12;
                 const logopos = params.get('logopos') || 'top-right';
                 const logoGap = 15;
@@ -624,10 +656,12 @@
                 // Compute bounding text width to align side logo
                 let textGroupWidth = 0;
                 if (nameText) {
+                    if ('letterSpacing' in cCtx) cCtx.letterSpacing = (-0.02 * nameSizeVal) + 'px';
                     cCtx.font = `800 ${nameSizeVal}px ${nameFontFamily}`;
                     textGroupWidth = Math.max(textGroupWidth, cCtx.measureText(nameText).width);
                 }
                 if (activeTitle) {
+                    if ('letterSpacing' in cCtx) cCtx.letterSpacing = (0.1 * titleSizeVal) + 'px';
                     if (activeCompany) {
                         const sepText = " | ";
                         const companySizeVal = titleSizeVal * 0.85;
@@ -644,6 +678,7 @@
                     }
                 }
 
+                if ('letterSpacing' in cCtx) cCtx.letterSpacing = '0px';
                 let totalWidth = textGroupWidth;
                 if (hasLogo && logoHeight > 0 && (logopos === 'left' || logopos === 'right')) {
                     totalWidth = logoWidth + logoGap + textGroupWidth;
@@ -777,6 +812,7 @@
                 }
 
                 if (nameText) {
+                    if ('letterSpacing' in cCtx) cCtx.letterSpacing = (-0.02 * nameSizeVal) + 'px';
                     cCtx.font = `800 ${nameSizeVal}px ${nameFontFamily}`;
                     cCtx.fillStyle = decodeURIComponent(namecolor || '#ffffff');
                     cCtx.fillText(nameText, textX, currentY);
@@ -785,6 +821,7 @@
 
                 if (activeTitle) {
                     cCtx.save();
+                    if ('letterSpacing' in cCtx) cCtx.letterSpacing = (0.1 * titleSizeVal) + 'px';
                     cCtx.globalAlpha = opacityVal;
                     if (blurPx > 0) {
                         cCtx.filter = `blur(${blurPx}px)`;
@@ -897,10 +934,6 @@
             // 📸 Exporters
             // ==============================================================================
             window.capturePng = function(format = '169', resOption = 'hd') {
-                if (typeof html2canvas === 'undefined') {
-                    alert('Erreur : La librairie de capture est en cours de chargement.');
-                    return;
-                }
                 
                 const oldHtmlWidth = document.documentElement.style.width;
                 const oldHtmlHeight = document.documentElement.style.height;
@@ -959,6 +992,9 @@
                     document.body.style.position = 'relative';
                 }
 
+                // Render text at its reference size (1rem = 25px) for the capture
+                window.applyRootScale(REM_AT_REF);
+
                 // Temporary resize of canvas
                 const targetW = format === '11' ? 1080 : (format === 'banner' ? 1584 : (format === '916' ? 1080 : 1920));
                 const targetH = format === '11' ? 1080 : (format === 'banner' ? 396 : (format === '916' ? 1920 : 1080));
@@ -998,10 +1034,12 @@
                     document.body.style.minWidth = oldMinW;
                     document.body.style.minHeight = oldMinH;
                     document.body.style.position = oldPosition;
+                    window.applyRootScale();
                     resizeCanvas();
                 }
                 
-                html2canvas(document.body, options).then(canvas => {
+                // Loaded on demand: OBS and the live preview never need it
+                import('html2canvas').then(({ default: html2canvas }) => html2canvas(document.body, options)).then(canvas => {
                     const cleanName = (document.getElementById('backdrop-name').textContent || 'backdrop')
                         .toLowerCase().replace(/[^a-z0-9]+/g, '_');
                     const downloadName = `${cleanName}_backdrop_${format}.png`;
@@ -1028,7 +1066,7 @@
                     restoreStyles();
                 }).catch(err => {
                     console.error('Capture error:', err);
-                    alert('Erreur lors de la génération du PNG.');
+                    alert(lang === 'en' ? 'Error while generating the PNG.' : 'Erreur lors de la génération du PNG.');
                     restoreStyles();
                 });
             };

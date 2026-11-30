@@ -1,11 +1,11 @@
 export const brandDefaults = {
     business: {
-        dark: { accent: '#0ea5e9', glow: '#0ea5e9', name: '#ffffff', title: '#38bdf8', shadow: '#000000' },
-        light: { accent: '#0284c7', glow: '#0284c7', name: '#0f172a', title: '#0369a1', shadow: '#ffffff' }
+        dark: { accent: '#0ea5e9', glow: '#0ea5e9', name: '#ffffff', title: '#38bdf8', shadow: '#000000', bg: '#080b11' },
+        light: { accent: '#0284c7', glow: '#0284c7', name: '#0f172a', title: '#0369a1', shadow: '#ffffff', bg: '#f8fafc' }
     },
     artist: {
-        dark: { accent: '#f97316', glow: '#f97316', name: '#ffffff', title: '#e2875c', shadow: '#000000' },
-        light: { accent: '#c96537', glow: '#c96537', name: '#2c241e', title: '#7c2d12', shadow: '#ffffff' }
+        dark: { accent: '#f97316', glow: '#f97316', name: '#ffffff', title: '#e2875c', shadow: '#000000', bg: '#16100c' },
+        light: { accent: '#c96537', glow: '#c96537', name: '#2c241e', title: '#7c2d12', shadow: '#ffffff', bg: '#fcfbf7' }
     }
 };
 
@@ -35,6 +35,10 @@ export function transitionBrandColors(ctrls, oldMode, oldTheme, newMode, newThem
     if (ctrls.ctrlColorTitle.value === oldDefaults.title) {
         ctrls.ctrlColorTitle.value = newDefaults.title;
         ctrls.txtTitleHex.textContent = newDefaults.title;
+    }
+    if (ctrls.ctrlColorBg && ctrls.ctrlColorBg.value === oldDefaults.bg) {
+        ctrls.ctrlColorBg.value = newDefaults.bg;
+        if (ctrls.txtBgHex) ctrls.txtBgHex.textContent = newDefaults.bg;
     }
     if (ctrls.ctrlColorShadow.value === oldDefaults.shadow) {
         ctrls.ctrlColorShadow.value = newDefaults.shadow;

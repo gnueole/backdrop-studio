@@ -11,6 +11,11 @@ export function syncLangButtons(lang) {
     // Set document lang attribute
     document.documentElement.setAttribute('lang', lang);
 
+    // Generic text swaps for elements that cannot hold lang spans (e.g. <option>)
+    document.querySelectorAll('[data-fr][data-en]').forEach(el => {
+        el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-fr');
+    });
+
     // Dynamic Input Placeholders Translation
     const nameInput = document.getElementById('name-input');
     const companyInput = document.getElementById('company-input');
@@ -98,12 +103,12 @@ export function syncLangButtons(lang) {
     formatBtns.forEach(btn => {
         const format = btn.getAttribute('data-format');
         if (lang === 'en') {
-            if (format === '169') btn.title = "OBS/Zoom Format (16:9)";
+            if (format === '169') btn.title = "Video call / OBS format (16:9)";
             else if (format === '11') btn.title = "Square Profile Format (1:1)";
             else if (format === 'banner') btn.title = "LinkedIn Banner Format (4:1)";
             else if (format === '916') btn.title = "Smartphone Format (9:16)";
         } else {
-            if (format === '169') btn.title = "Format OBS/Zoom (16:9)";
+            if (format === '169') btn.title = "Format visio / OBS (16:9)";
             else if (format === '11') btn.title = "Format Profil Carré (1:1)";
             else if (format === 'banner') btn.title = "Format Bannière LinkedIn (4:1)";
             else if (format === '916') btn.title = "Format Smartphone (9:16)";
@@ -149,7 +154,7 @@ export function syncLangButtons(lang) {
     // Video Button Tooltip
     const btnVideo = document.getElementById('btn-video');
     if (btnVideo) {
-        btnVideo.title = (lang === 'en') ? "Generate and download a looping MP4 video" : "Générer et télécharger une boucle vidéo MP4";
+        btnVideo.title = (lang === 'en') ? "Generate and download a looping WebM video" : "Générer et télécharger une boucle vidéo WebM";
     }
 
     // Close Modal Button Tooltip

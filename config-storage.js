@@ -6,6 +6,9 @@ export function saveConfigToLocalStorage(ctrls) {
             lang: ctrls.ctrlLang.value,
             name: ctrls.ctrlName.value,
             title: ctrls.ctrlTitle.value,
+            company: ctrls.ctrlCompany.value,
+            title2: ctrls.ctrlTitleSecondary.value,
+            bgcolor: ctrls.ctrlColorBg ? ctrls.ctrlColorBg.value : undefined,
             position: ctrls.ctrlPosition.value,
             align: ctrls.ctrlAlign.value,
             size: ctrls.ctrlSize.value,
@@ -40,12 +43,18 @@ export function loadConfigFromLocalStorage(ctrls) {
             if (config.lang) ctrls.ctrlLang.value = config.lang;
             if (config.name !== undefined) ctrls.ctrlName.value = config.name;
             if (config.title !== undefined) ctrls.ctrlTitle.value = config.title;
+            if (config.company !== undefined) ctrls.ctrlCompany.value = config.company;
+            if (config.title2 !== undefined) ctrls.ctrlTitleSecondary.value = config.title2;
+            if (config.bgcolor && ctrls.ctrlColorBg) {
+                ctrls.ctrlColorBg.value = config.bgcolor;
+                if (ctrls.txtBgHex) ctrls.txtBgHex.textContent = config.bgcolor;
+            }
             if (config.position) ctrls.ctrlPosition.value = config.position;
             if (config.align) ctrls.ctrlAlign.value = config.align;
             if (config.size) ctrls.ctrlSize.value = config.size;
             if (config.ratio) {
                 ctrls.ctrlRatio.value = config.ratio;
-                ctrls.txtRatioVal.textContent = config.ratio;
+                ctrls.txtRatioVal.textContent = Math.round(parseFloat(config.ratio) * 100) + '%';
             }
             if (config.accent) {
                 ctrls.ctrlColorAccent.value = config.accent;

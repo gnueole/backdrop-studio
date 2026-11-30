@@ -1,6 +1,8 @@
 import { brandDefaults, transitionBrandColors, hexToRgba } from './brand-defaults.js';
 import { syncLangButtons as syncLangButtonsModule } from './translations.js';
 import { saveConfigToLocalStorage as saveConfigToLocalStorageModule, loadConfigFromLocalStorage as loadConfigFromLocalStorageModule } from './config-storage.js';
+import QRCode from 'qrcode';
+import { initPreviewGuides, refreshPreviewGuides } from './preview-guides.js';
 
 window.downloadFile = function(url, filename) {
     const a = document.createElement('a');
@@ -24,8 +26,10 @@ const outputUrl = document.getElementById('output-url');
                 if (iframeDoc && iframeDoc.body) {
                     iframeDoc.body.classList.remove('format-169', 'format-11', 'format-banner', 'format-916');
                     iframeDoc.body.classList.add('format-' + exportFormatVal);
+                    if (previewIframe.contentWindow.applyRootScale) previewIframe.contentWindow.applyRootScale();
                 }
             } catch (e) {}
+            refreshPreviewGuides();
         });
 
         // Resolve page's host mode (for static dashboard UI styling color)
@@ -57,6 +61,8 @@ const outputUrl = document.getElementById('output-url');
         const ctrlAlign = document.getElementById('align');
         const ctrlSize = document.getElementById('size');
         const ctrlRatio = document.getElementById('ratio');
+        const ctrlColorBg = document.getElementById('color-bg');
+        const txtBgHex = document.getElementById('bg-hex');
         const ctrlColorAccent = document.getElementById('color-accent');
         const ctrlColorGlow = document.getElementById('color-glow');
         const ctrlColorName = document.getElementById('color-name');
@@ -81,7 +87,7 @@ const outputUrl = document.getElementById('output-url');
             ctrlExportRes, ctrlVideoDuration, ctrlBoomerang, ctrlPosition, ctrlAlign, ctrlSize, ctrlRatio,
             ctrlColorAccent, ctrlColorGlow, ctrlColorName, ctrlColorTitle, ctrlAnimation, ctrlSpeed, ctrlTextEffect,
             txtAccentHex, txtGlowHex, txtNameHex, txtTitleHex, txtRatioVal, ctrlColorShadow, txtShadowHex,
-            ctrlAnimateBorder, ctrlTransparentBg
+            ctrlAnimateBorder, ctrlTransparentBg, ctrlColorBg, txtBgHex
         };
 
         // Detect browser language initially: Fr -> FR, * -> EN
@@ -128,6 +134,8 @@ const outputUrl = document.getElementById('output-url');
             ctrlColorName.value = defaults.name;
             ctrlColorTitle.value = defaults.title;
             ctrlColorShadow.value = defaults.shadow;
+            ctrlColorBg.value = defaults.bg;
+            txtBgHex.textContent = defaults.bg;
             
             txtAccentHex.textContent = defaults.accent;
             txtGlowHex.textContent = defaults.glow;
@@ -146,10 +154,11 @@ const outputUrl = document.getElementById('output-url');
             if (!configFooter) return;
             const mode = ctrlMode.value;
             const versionStr = typeof __APP_VERSION__ !== 'undefined' ? ` &mdash; <span id="app-version" style="font-weight: 500;">${__APP_VERSION__}</span>` : '';
+            const byText = ctrlLang.value === 'en' ? 'Made by' : 'Développé par';
             if (mode === 'artist') {
-                configFooter.innerHTML = 'Développé par <a href="https://eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">Éole</a> &mdash; <a href="https://eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">eole.me</a> &mdash; Copyright 2026' + versionStr;
+                configFooter.innerHTML = byText + '  <a href="https://eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">Éole</a> &mdash; <a href="https://eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">eole.me</a> &mdash; Copyright 2026' + versionStr;
             } else {
-                configFooter.innerHTML = 'Développé par <a href="https://jobby.eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">Julien Avarre</a> &mdash; <a href="https://jobby.eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">jobby.eole.me</a> &mdash; Copyright 2026' + versionStr;
+                configFooter.innerHTML = byText + '  <a href="https://jobby.eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">Julien Avarre</a> &mdash; <a href="https://jobby.eole.me" target="_blank" style="color: #9ca3af; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color=\'var(--accent-color, #fb923c)\'" onmouseout="this.style.color=\'#9ca3af\'">jobby.eole.me</a> &mdash; Copyright 2026' + versionStr;
             }
         }
 
@@ -208,6 +217,8 @@ const outputUrl = document.getElementById('output-url');
             if (ctrlAnimateBorder.checked) queryParams.set('borderanim', 'on');
             if (ctrlTransparentBg.checked) queryParams.set('bg', 'transparent');
 
+            const themeDefaults = brandDefaults[ctrlMode.value][ctrlTheme.value];
+            if (ctrlColorBg.value.toLowerCase() !== themeDefaults.bg.toLowerCase()) queryParams.set('bgcolor', ctrlColorBg.value);
             queryParams.set('accent', ctrlColorAccent.value);
             queryParams.set('glow', ctrlColorGlow.value);
             queryParams.set('namecolor', ctrlColorName.value);
@@ -215,6 +226,32 @@ const outputUrl = document.getElementById('output-url');
             queryParams.set('shadowcolor', ctrlColorShadow.value);
             
             return queryParams;
+        }
+
+        // Dark or light text, whichever reads better on a given background (WCAG relative luminance)
+        function readableTextOn(hex) {
+            return contrastRatio(hex, '#ffffff') >= contrastRatio(hex, '#0f172a') ? '#ffffff' : '#0f172a';
+        }
+
+        function relativeLuminance(hex) {
+            const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+                .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        }
+        function contrastRatio(a, b) {
+            const la = relativeLuminance(a), lb = relativeLuminance(b);
+            return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+        }
+        // Mix the color toward black (light UI) or white (dark UI) until it reaches the target contrast
+        function ensureContrast(hex, bgHex, target) {
+            if (!/^#[0-9a-fA-F]{6}$/.test(hex) || contrastRatio(hex, bgHex) >= target) return hex;
+            const towards = relativeLuminance(bgHex) > 0.5 ? 0 : 255;
+            const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+            for (let t = 0.05; t <= 1; t += 0.05) {
+                const mixed = '#' + rgb.map(v => Math.round(v + (towards - v) * t).toString(16).padStart(2, '0')).join('');
+                if (contrastRatio(mixed, bgHex) >= target) return mixed;
+            }
+            return towards === 0 ? '#000000' : '#ffffff';
         }
 
         // ==============================================================================
@@ -242,7 +279,10 @@ const outputUrl = document.getElementById('output-url');
                 document.body.className = '';
                 document.body.classList.add('theme-' + resolvedTheme);
                 document.body.classList.add('mode-' + ctrlMode.value);
-                document.body.style.setProperty('--accent-color', ctrlColorAccent.value);
+                // The UI reuses the backdrop accent, nudged until it reads on the UI background
+                const uiAccent = ensureContrast(ctrlColorAccent.value, resolvedTheme === 'light' ? '#f1f5f9' : '#080b11', 3.2);
+                document.body.style.setProperty('--accent-color', uiAccent);
+                document.body.style.setProperty('--accent-contrast', readableTextOn(uiAccent));
                 document.body.style.setProperty('--glow-color', hexToRgba(ctrlColorGlow.value, 0.3));
                 
                 // Update decorative glow elements dynamically
@@ -263,7 +303,7 @@ const outputUrl = document.getElementById('output-url');
             // Sync Aspect Ratio container class & label text visually
             const exportFormatVal = document.getElementById('export-format').value;
             const previewContainer = document.querySelector('.iframe-preview-container');
-            const previewLabel = document.querySelector('.preview-section > label');
+            const previewLabel = document.getElementById('preview-ratio');
             if (previewContainer) {
                 previewContainer.className = 'iframe-preview-container ratio-' + exportFormatVal;
             }
@@ -272,7 +312,7 @@ const outputUrl = document.getElementById('output-url');
                 if (exportFormatVal === '11') ratioText = '1:1';
                 else if (exportFormatVal === 'banner') ratioText = '4:1';
                 else if (exportFormatVal === '916') ratioText = '9:16';
-                previewLabel.textContent = `Aperçu en temps réel (${ratioText})`;
+                previewLabel.textContent = ratioText;
             }
 
             // Sync the preview iframe's body class live
@@ -281,6 +321,7 @@ const outputUrl = document.getElementById('output-url');
                 if (iframeDoc && iframeDoc.body) {
                     iframeDoc.body.classList.remove('format-169', 'format-11', 'format-banner', 'format-916');
                     iframeDoc.body.classList.add('format-' + exportFormatVal);
+                    if (previewIframe.contentWindow.applyRootScale) previewIframe.contentWindow.applyRootScale();
                 }
             } catch (e) {}
 
@@ -302,6 +343,7 @@ const outputUrl = document.getElementById('output-url');
             txtNameHex.textContent = ctrlColorName.value;
             txtTitleHex.textContent = ctrlColorTitle.value;
             txtShadowHex.textContent = ctrlColorShadow.value;
+            txtBgHex.textContent = ctrlColorBg.value;
 
             const queryStr = queryParams.toString();
             const finalUrl = baseBackdropUrl + (queryStr ? '?' + queryStr : '');
@@ -312,8 +354,12 @@ const outputUrl = document.getElementById('output-url');
             try {
                 const qrImg = document.getElementById('qr-code-img');
                 const qrBadge = document.getElementById('qr-logo-badge');
-                if (qrImg) {
-                    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&ecc=H&data=${encodeURIComponent(finalUrl)}`;
+                if (qrImg && qrImg.dataset.url !== finalUrl) {
+                    qrImg.dataset.url = finalUrl;
+                    // Generated locally: the URL (name, title...) is never sent to a third-party service
+                    QRCode.toDataURL(finalUrl, { errorCorrectionLevel: 'H', margin: 1, width: 240 })
+                        .then(dataUrl => { if (qrImg.dataset.url === finalUrl) qrImg.src = dataUrl; })
+                        .catch(err => console.warn('QR generation failed:', err));
                 }
                 if (qrBadge) {
                     if (ctrlMode.value === 'artist') {
@@ -330,6 +376,8 @@ const outputUrl = document.getElementById('output-url');
                     btnQrToggle.style.fontFamily = ctrlMode.value === 'artist' ? "var(--font-serif, 'Lora', Georgia, serif)" : "var(--font-title-sans, 'Outfit', sans-serif)";
                 }
             } catch(e) {}
+
+            refreshPreviewGuides();
         }
 
         function updateIframeLive(ctrl) {
@@ -363,11 +411,16 @@ const outputUrl = document.getElementById('output-url');
                             borderEl.classList.remove('border-animated');
                         }
                     }
+                } else if (ctrl.id === 'color-bg') {
+                    if (previewIframe.contentWindow.setBackdropColors) previewIframe.contentWindow.setBackdropColors({ bg: ctrlColorBg.value });
+                    txtBgHex.textContent = ctrlColorBg.value;
                 } else if (ctrl.id === 'color-accent') {
+                    if (previewIframe.contentWindow.setBackdropColors) previewIframe.contentWindow.setBackdropColors({ accent: ctrlColorAccent.value });
                     iframeDoc.body.style.setProperty('--accent-color', ctrlColorAccent.value);
                     iframeDoc.body.style.setProperty('--accent-color-15', hexToRgba(ctrlColorAccent.value, 0.15));
                     txtAccentHex.textContent = ctrlColorAccent.value;
                 } else if (ctrl.id === 'color-glow') {
+                    if (previewIframe.contentWindow.setBackdropColors) previewIframe.contentWindow.setBackdropColors({ glow: ctrlColorGlow.value });
                     iframeDoc.body.style.setProperty('--glow-color', ctrlColorGlow.value);
                     iframeDoc.body.style.setProperty('--glow-color-30', hexToRgba(ctrlColorGlow.value, 0.3));
                     txtGlowHex.textContent = ctrlColorGlow.value;
@@ -418,7 +471,7 @@ const outputUrl = document.getElementById('output-url');
                     }
                 } else if (ctrl.id === 'logo-size') {
                     const logoEl = iframeDoc.getElementById('backdrop-logo');
-                    if (logoEl) logoEl.style.height = ctrlLogoSize.value + 'rem';
+                    if (logoEl) logoEl.style.height = (parseFloat(ctrlLogoSize.value) * 0.8) + 'rem';
                     document.getElementById('logo-size-val').textContent = ctrlLogoSize.value + 'rem';
                 } else if (ctrl.id === 'logo-opacity') {
                     const logoEl = iframeDoc.getElementById('backdrop-logo');
@@ -460,7 +513,7 @@ const outputUrl = document.getElementById('output-url');
             ctrlName, ctrlCompany, ctrlTitle, ctrlTitleSecondary, ctrlTitleTransition, ctrlTitleTransitionSpeed,
             ctrlLogoUrl, ctrlLogoSize, ctrlLogoOpacity, ctrlLogoPos,
             ctrlExportRes, ctrlVideoDuration, ctrlBoomerang,
-            ctrlPosition, ctrlAlign, ctrlSize, ctrlRatio, ctrlColorAccent, ctrlColorGlow, ctrlLang, ctrlColorName, ctrlColorTitle, ctrlColorShadow, ctrlAnimation, ctrlSpeed, ctrlTextEffect, ctrlAnimateBorder, ctrlTransparentBg
+            ctrlPosition, ctrlAlign, ctrlSize, ctrlRatio, ctrlColorBg, ctrlColorAccent, ctrlColorGlow, ctrlLang, ctrlColorName, ctrlColorTitle, ctrlColorShadow, ctrlAnimation, ctrlSpeed, ctrlTextEffect, ctrlAnimateBorder, ctrlTransparentBg
         ];
         controls.forEach(ctrl => {
             if (ctrl.type === 'range' || ctrl.type === 'color' || ctrl.type === 'checkbox' || ctrl.type === 'text') {
@@ -469,6 +522,7 @@ const outputUrl = document.getElementById('output-url');
                 });
                 ctrl.addEventListener('change', () => {
                     updateUrlTextOnly();
+                    saveConfigToLocalStorage();
                 });
             } else {
                 ctrl.addEventListener('input', updateUrl);
@@ -571,6 +625,7 @@ const outputUrl = document.getElementById('output-url');
             btn.addEventListener('click', () => {
                 ctrlLang.value = btn.getAttribute('data-lang');
                 syncLangButtons();
+                updateFooterText();
                 updateUrl();
             });
         });
@@ -654,7 +709,8 @@ const outputUrl = document.getElementById('output-url');
                 btn.classList.add('active');
                 const formatVal = btn.getAttribute('data-format');
                 document.getElementById('export-format').value = formatVal;
-                updateUrlTextOnly();
+                // Reload: the renderer applies per-format layout defaults (e.g. centred text in 1:1)
+                updateUrl();
             });
         });
 
@@ -669,13 +725,46 @@ const outputUrl = document.getElementById('output-url');
             });
         });
 
-        // Copy wrapper trigger
-        urlCopyWrapper.addEventListener('click', () => {
+        // Copy wrapper trigger (click or keyboard)
+        const copyUrl = () => {
             navigator.clipboard.writeText(outputUrl.textContent).then(() => {
                 toast.classList.add('show');
                 setTimeout(() => toast.classList.remove('show'), 2500);
             });
+        };
+        urlCopyWrapper.addEventListener('click', copyUrl);
+        urlCopyWrapper.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyUrl(); }
         });
+
+        // Exports must use the current settings: wait until the preview shows the current URL
+        // and its renderer is fully initialised (it may still be reloading after a change)
+        function ensureFreshPreview() {
+            const queryStr = getQueryParams().toString();
+            const expectedSearch = queryStr ? '?' + queryStr : '';
+            const isReady = () => {
+                try {
+                    const win = previewIframe.contentWindow;
+                    return win.location.search === expectedSearch
+                        && win.document.readyState === 'complete'
+                        && typeof win.capturePng === 'function'
+                        && typeof win.captureVideo === 'function';
+                } catch (e) {
+                    return false;
+                }
+            };
+            let current = null;
+            try { current = previewIframe.contentWindow.location.search; } catch (e) {}
+            if (current !== expectedSearch) previewIframe.src = './renderer.html' + expectedSearch;
+            return new Promise((resolve, reject) => {
+                const started = Date.now();
+                (function poll() {
+                    if (isReady()) { setTimeout(resolve, 300); return; }
+                    if (Date.now() - started > 8000) { reject(new Error('Preview not ready')); return; }
+                    setTimeout(poll, 100);
+                })();
+            });
+        }
 
         // Open full screen
         btnOpen.addEventListener('click', () => {
@@ -686,11 +775,10 @@ const outputUrl = document.getElementById('output-url');
         const btnPng = document.getElementById('btn-png');
         const exportFormat = document.getElementById('export-format');
         btnPng.addEventListener('click', () => {
-            try {
+            saveConfigToLocalStorage();
+            ensureFreshPreview().then(() => {
                 previewIframe.contentWindow.capturePng(exportFormat.value, ctrlExportRes.value);
-            } catch (e) {
-                console.error(e);
-            }
+            }).catch(e => console.error(e));
         });
 
         // Presets & Text Visibility Toggle Logic
@@ -726,6 +814,11 @@ const outputUrl = document.getElementById('output-url');
                 const accent = preset.getAttribute('data-accent');
                 const glow = preset.getAttribute('data-glow');
                 const title = preset.getAttribute('data-title') || accent;
+
+                // Mid-tone looks carry their own base color; the others go back to the theme base
+                const bgPreset = preset.getAttribute('data-bg');
+                ctrlColorBg.value = bgPreset || brandDefaults[ctrlMode.value][ctrlTheme.value].bg;
+                if (bgPreset) ctrlColorShadow.value = '#000000';
 
                 // Set inputs (harmonizing name as white and title as distinct matching color)
                 ctrlColorAccent.value = accent;
@@ -788,7 +881,7 @@ const outputUrl = document.getElementById('output-url');
         });
 
         // If color picker inputs are changed manually, remove active state from presets
-        [ctrlColorAccent, ctrlColorGlow, ctrlColorName, ctrlColorTitle].forEach(ctrl => {
+        [ctrlColorBg, ctrlColorAccent, ctrlColorGlow, ctrlColorName, ctrlColorTitle].forEach(ctrl => {
             ctrl.addEventListener('input', () => {
                 colorPresets.forEach(p => p.classList.remove('active'));
             });
@@ -948,8 +1041,10 @@ const outputUrl = document.getElementById('output-url');
         const btnVideo = document.getElementById('btn-video');
         if (btnVideo) {
             btnVideo.addEventListener('click', () => {
-                const originalText = btnVideo.querySelector('span').textContent;
-                btnVideo.querySelector('span').textContent = 'Exportation...';
+                const labelEl = btnVideo.querySelector('.btn-label');
+                const originalHtml = labelEl.innerHTML;
+                labelEl.textContent = ctrlLang.value === 'en' ? 'Exporting…' : 'Export en cours…';
+                const restoreLabel = () => { labelEl.innerHTML = originalHtml; };
                 btnVideo.disabled = true;
                 btnVideo.style.opacity = '0.7';
 
@@ -988,32 +1083,24 @@ const outputUrl = document.getElementById('output-url');
                     };
                 }
 
-                try {
-                    previewIframe.contentWindow.captureVideo(exportFormat.value, durationVal, (pct) => {
+                ensureFreshPreview().then(() => previewIframe.contentWindow.captureVideo(exportFormat.value, durationVal, (pct) => {
                         const roundedPct = Math.round(pct);
                         if (exportProgressBar) exportProgressBar.style.width = roundedPct + '%';
                         if (exportProgressText) exportProgressText.textContent = roundedPct + '%';
-                    })
+                    }))
                         .then(() => {
-                            btnVideo.querySelector('span').textContent = originalText;
+                            restoreLabel();
                             btnVideo.disabled = false;
                             btnVideo.style.opacity = '1';
                             hideModal();
                         })
                         .catch(e => {
                             console.error(e);
-                            btnVideo.querySelector('span').textContent = originalText;
+                            restoreLabel();
                             btnVideo.disabled = false;
                             btnVideo.style.opacity = '1';
                             hideModal();
                         });
-                } catch (e) {
-                    console.error(e);
-                    btnVideo.querySelector('span').textContent = originalText;
-                    btnVideo.disabled = false;
-                    btnVideo.style.opacity = '1';
-                    hideModal();
-                }
             });
         }
 
@@ -1028,6 +1115,13 @@ const outputUrl = document.getElementById('output-url');
 
         // Initialize default view
         const hasLoadedFromStorage = loadConfigFromLocalStorage();
+        // Configs saved before the base color existed: start from the theme base
+        try {
+            const stored = JSON.parse(localStorage.getItem('backdrop-studio-config') || '{}');
+            if (hasLoadedFromStorage && !stored.bgcolor) {
+                ctrlColorBg.value = brandDefaults[ctrlMode.value][ctrlTheme.value].bg;
+            }
+        } catch (e) {}
         if (!hasLoadedFromStorage) {
             applyBrandDefaults();
         } else {
@@ -1100,3 +1194,10 @@ const outputUrl = document.getElementById('output-url');
                 });
             });
         }
+
+        // Video-call guides over the preview (silhouette, call UI zones, mirrored view)
+        initPreviewGuides({
+            iframe: previewIframe,
+            getLang: () => ctrlLang.value,
+            getFormat: () => document.getElementById('export-format').value
+        });

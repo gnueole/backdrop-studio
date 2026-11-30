@@ -10,7 +10,10 @@ This project is fully standalone, containerized with Docker, powered by Vite for
 
 *   **High-Performance Canvas Rendering (60 FPS)**: Ambient glows and background animations (`pulse`, `wave`, `shimmer`, `monochrome`, `eclipse`) are rendered on an HTML5 `<canvas>` element using smooth, time-based JavaScript functions.
 *   **HD Image Export (2x)**: Instantly export your customized backdrops as PNG files in double resolution (retina-ready) for crisp display on high-DPI screens.
-*   **5-Second Promo Video Export**: Capture and export a smooth 5-second video of your animated backdrop (including active text overlays, neon glows, and the bottom border line) directly from your browser. Powered by the native `MediaRecorder` API, it outputs a lightweight, 60fps `.webm` video file.
+*   **Promo Video Export (3/5/10 s)**: Capture and export a smooth 5-second video of your animated backdrop (including active text overlays, neon glows, and the bottom border line) directly from your browser. Powered by the native `MediaRecorder` API, it outputs a lightweight, 60fps `.webm` video file.
+*   **Video-Call Guides (preview only)**: Toggle a person silhouette, the Teams/Zoom name-label and mobile-crop zones, and a mirrored self-view over the preview. The configurator warns when the text sits behind you or under the name label. Guides are never rendered into exports.
+*   **Mid-Tone Looks**: Presets with a medium-luminance base color (`bgcolor`) that mask the segmentation halo of virtual backgrounds.
+*   **WYSIWYG Scaling**: Text scales with the render width (1rem = 25px at the export reference width), so the preview, OBS, PNG and video exports share the same proportions.
 *   **Automatic Configuration Saving (`localStorage`)**: Your customization choices (name, title, position, alignments, colors, animations, speed) are automatically serialized to the browser's local storage and restored on reload.
 *   **URL-Driven Rendering**: The renderer is fully controlled via query string variables, making it exceptionally easy to use as a Browser Source in OBS.
 *   **Google Tag Manager & GA4 Integration**: Pre-integrated with Google Tag Manager and GA4 analytics tracking via the workspace's telemetry configuration.
@@ -66,6 +69,7 @@ The clean overlay renderer (`renderer.html`) dynamically configures itself based
 | **`speed`** | `slow` \| `medium` (default) \| `fast` | Velocity of the background animations. |
 | **`borderanim`**| `on` (default) \| `off` | Toggles the linear gradient movement on the bottom border. |
 | **`bg`** | `transparent` | Makes the background transparent (useful for overlays in OBS). |
+| **`bgcolor`** | Hex code (e.g., `%234b5563`) | Overrides the base background color. Mid-tones hide the virtual-background cut-out halo better than very dark or very light bases. |
 
 ---
 

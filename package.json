@@ -1,6 +1,6 @@
 {
   "name": "backdrop-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Virtual meeting backdrop overlay and configurator.",
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
   "devDependencies": {
     "vite": "^8.1.4"
   },
-  "devDependencies": {
-    "vite": "^8.1.4"
+  "dependencies": {
+    "html2canvas": "^1.4.1",
+    "qrcode": "^1.5.4"
   }
 }
